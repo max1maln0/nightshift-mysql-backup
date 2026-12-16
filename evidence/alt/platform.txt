@@ -1,0 +1,16 @@
+NAME="ALT Container"
+VERSION="11"
+ID=altlinux
+VERSION_ID=11
+PRETTY_NAME="ALT Container"
+ANSI_COLOR="1;33"
+CPE_NAME="cpe:/o:alt:container:11"
+BUILD_ID="ALT Container 11"
+ALT_BRANCH_ID="p11"
+HOME_URL="https://basealt.ru/"
+MySQL-server-8.0.42-alt1.x86_64
+MySQL-client-8.0.42-alt1.x86_64
+net-snmp-clients-5.9.5.2-alt1.x86_64
+net-snmp-snmpd-5.9.5.2-alt1.x86_64
+1.2.1
+GNU bash, version 5.2.37(1)-release (x86_64-alt-linux-gnu)
