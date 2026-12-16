@@ -10,3 +10,5 @@
 **/snmp.conf
 **/snmpd.conf
 **/snmptrapd.conf
+!live/
+!live/**

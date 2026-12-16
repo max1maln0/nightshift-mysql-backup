@@ -5,9 +5,12 @@ set -euo pipefail
 export SNMPCONFPATH="$POLL_CONF" MIBS=''
 oid=.1.3.6.1.4.1.32473.4.1.0
 [[ $MAX_AGE =~ ^[1-9][0-9]*$ ]] || exit 64
-if ! result=$(snmpget -v2c -On -Oqv -r 0 -t 2 "udp:127.0.0.1:$POLL_PORT" "$oid"); then
+# Две метрики за один GET. Чередование OID предотвращает чтение кэша
+# последнего вызова pass. Для всех полей используем только второй, цельный снимок.
+if ! result=$(snmpget -v2c -On -Oqv -r 0 -t 2 "udp:${POLL_HOST:-127.0.0.1}:$POLL_PORT" ".1.3.6.1.4.1.32473.4.2.0" "$oid"); then
     echo 'ALERT SNMP_UNREACHABLE'; exit 3
 fi
+result=${result##*$'\n'}
 line=${result#\"}; line=${line%\"}
 echo "SNMP GET $oid   $line"
 pattern='^ok=([01]) code=([0-9]+) duration_ms=([0-9]+) last_success=([0-9]+) bytes=([0-9]+) finished=([0-9]+) reason=([A-Z_]+)$'

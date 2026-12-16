@@ -1,3 +1,6 @@
 * text=auto eol=lf
 *.age binary
 *.pdf binary
+*.jpeg binary
+*.cmd text eol=crlf
+*.sh text eol=lf

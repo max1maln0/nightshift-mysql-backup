@@ -12,7 +12,7 @@ tmp='' status_tmp='' last=0 bytes=0
 reason=INIT
 notify() {
     # community читается Net-SNMP из защищённого snmp.conf, не передаётся в argv.
-    SNMPCONFPATH="$CONF/trap" timeout 5 snmptrap -v2c "udp:127.0.0.1:$TRAP_PORT" '' \
+    SNMPCONFPATH="$CONF/trap" timeout 5 snmptrap -v2c "udp:${TRAP_HOST:-127.0.0.1}:$TRAP_PORT" '' \
         "$oid.0.1" "$oid.3.0" i "$1" "$oid.8.0" s "$reason" "$oid.7.0" u "$2" \
         || echo 'WARN TRAP_SEND_FAILED' >&2
 }
