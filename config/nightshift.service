@@ -1,26 +1,36 @@
 [Unit]
-Description=Night Shift - encrypted MySQL snapshot
-# Намеренно без Requires=mysql.service: при отказе базы нужен реальный запуск и trap.
+Description=Night Shift - encrypted MySQL backup
+# При остановке MySQL запуск всё равно нужен для фиксации сбоя и трапа.
 After=network.target
 
 [Service]
 Type=oneshot
+# Отдельный системный пользователь без административных прав. Группе
+# nightmetrics достаточно читать status (0640) в каталоге состояния (0750).
 User=nightshift
-# Группа для чтения status. Файл 0640, каталог статуса 0750.
 Group=nightmetrics
+# Новые файлы закрыты для остальных пользователей, включая группу.
 UMask=0077
+# Только пути и порт. Пароль MySQL и строку доступа SNMP читать из
+# mysql.cnf и trap/snmp.conf с владельцем nightshift и режимом 0600.
+# recipient содержит открытый ключ age. Закрытый ключ хранится на узле
+# восстановления. Код и unit должны быть доступны на запись только root.
 Environment=CONF=/etc/nightshift
 Environment=STATE=/var/lib/nightshift
 Environment=VAULT=/var/backups/nightshift
+# Для локального приёмника. Адрес назначения по умолчанию 127.0.0.1.
 Environment=TRAP_PORT=11162
 ExecStart=/bin/bash /opt/nightshift/bin/backup.sh
 TimeoutStartSec=15min
-NoNewPrivileges=yes
+
+# Ограничить запись состоянием и архивами. Создать каталоги заранее,
+# владельцем назначить nightshift. Права на каталог архивов — 0700.
 ProtectSystem=strict
+ReadWritePaths=/var/lib/nightshift /var/backups/nightshift
 ProtectHome=yes
 PrivateTmp=yes
-# Предварительно создать каталоги, не давать группе доступа к VAULT.
-ReadWritePaths=/var/lib/nightshift /var/backups/nightshift
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-CapabilityBoundingSet=
 PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+# Локальные сокеты и IP нужны для доступа к MySQL и отправки уведомлений.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

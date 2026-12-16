@@ -5,7 +5,7 @@ export TZ=UTC LC_ALL=C MIBS=''
 role=$1
 # Standalone Bash proof uses no HTTP service, shared volumes or external network.
 if [[ $role == proof ]]; then
-    export REPORT_DIR=/tmp/proof NIGHT_FULL=1
+    export REPORT_DIR=/tmp/proof
     exec bash /app/tests/demo.sh
 fi
 lab=$(mktemp -d /tmp/shift.XXXXXXXX)
@@ -33,6 +33,7 @@ if [[ $role == monitor ]]; then
     [[ -s /control/trap ]] || put /control/trap "$(secret)"
     mkdir -p /tmp/night-poll
     put "/tmp/night-poll/snmp.conf" "defCommunity $(</control/poll)"
+    # Приёмник только регистрирует трапы из ветки ошибок. Команды не выполняет.
     put "$lab/receiver.conf" "authCommunity log $(</control/trap) default .1.3.6.1.4.1.32473.4.0.1"
     export POLL_CONF=/tmp/night-poll POLL_HOST=source
     exec python3 -u /app/live/monitor.py
@@ -77,7 +78,9 @@ cp /app/config/databases.list "$CONF/"
 until [[ -s /exchange/recipient && -s /control/trap && -s /control/poll ]]; do sleep .3; done
 cp /exchange/recipient "$CONF/recipient"
 put "$CONF/trap/snmp.conf" "defCommunity $(</control/trap)"
-# UDP доступен только в сети lab, наружу проброшен лишь HTTP на localhost.
+# SNMPv2c только внутри lab. На хост опубликован лишь HTTP через 127.0.0.1.
+# rocommunity ограничивает чтение веткой проекта. У snmpd нет отдельной роли
+# ОС в этом контейнере. Для раздельных пользователей см. config/snmpd.conf.in.
 cat >snmpd.conf <<EOF
 agentaddress udp:0.0.0.0:11161
 rocommunity $(</control/poll) default .1.3.6.1.4.1.32473.4

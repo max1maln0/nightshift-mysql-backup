@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0"
-docker run --rm --network none --entrypoint grep nightshift-alt:1.0 -q NIGHT_FULL /app/live/start.sh >nul 2>&1 || (
+docker run --rm --network none --entrypoint grep nightshift-alt:1.0 -q "role == proof" /app/live/start.sh >nul 2>&1 || (
     if exist nightshift-image.tar.gz (
         docker image load -i nightshift-image.tar.gz || goto fail
     ) else (

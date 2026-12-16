@@ -170,7 +170,7 @@ class HTTP(BaseHTTPRequestHandler):
             return self.send(200,payload)
         name='index.html' if self.path=='/' else self.path[1:]
         mime={'index.html':'text/html; charset=utf-8','ui.js':'text/javascript','style.css':'text/css',
-              'night.jpeg':'image/jpeg','alert.jpeg':'image/jpeg','console.jpeg':'image/jpeg','mark.svg':'image/svg+xml'}
+              'mark.svg':'image/svg+xml'}
         for subset in ('latin', 'cyrillic'):
             mime[f'manrope-{subset}-wght-normal.woff2'] = 'font/woff2'
         if name in mime:

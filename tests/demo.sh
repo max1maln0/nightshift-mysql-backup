@@ -84,7 +84,10 @@ start_db() {
         "${db[@]}" <<SQL
 CREATE DATABASE shop;
 CREATE TABLE shop.demo_orders (id INT PRIMARY KEY, label VARCHAR(32)) ENGINE=InnoDB;
-INSERT INTO shop.demo_orders VALUES (42,'night-shift'), (77,'test');
+INSERT INTO shop.demo_orders (id,label)
+WITH RECURSIVE n AS (SELECT 0 AS i UNION ALL SELECT i+1 FROM n WHERE i<99)
+SELECT a.i*100+b.i+1, CONCAT('order-',a.i*100+b.i+1) FROM n a CROSS JOIN n b;
+UPDATE shop.demo_orders SET label='night-shift' WHERE id=42;
 CREATE USER 'night_read'@'localhost' IDENTIFIED BY '$pass';
 GRANT SELECT, SHOW VIEW, TRIGGER ON shop.* TO 'night_read'@'localhost';
 SQL
@@ -98,14 +101,6 @@ SQL
 }
 start_db source "${SOURCE_PORT:-18306}"
 start_db target "${TARGET_PORT:-18307}"
-if [[ ${NIGHT_FULL:-0} == 1 ]]; then
-    mysql --defaults-file=source.cnf -BN <<'SQL'
-INSERT INTO shop.demo_orders (id,label)
-WITH RECURSIVE n AS (SELECT 0 AS i UNION ALL SELECT i+1 FROM n WHERE i<99)
-SELECT a.i*100+b.i+1, CONCAT('order-',a.i*100+b.i+1)
-FROM n a CROSS JOIN n b WHERE a.i*100+b.i+1 NOT IN (42,77);
-SQL
-fi
 mysql --defaults-file=source.cnf -BN -e "SHOW STATUS LIKE 'Ssl_cipher'"
 SOURCE_UUID=$(mysql --defaults-file=source.cnf -Nse 'SELECT @@server_uuid')
 TARGET_UUID=$(mysql --defaults-file=target.cnf -Nse 'SELECT @@server_uuid')
@@ -145,19 +140,13 @@ cp "$STATE/status" "$report/success.txt"
 archives=("$VAULT"/*)
 [[ ${#archives[@]} == 1 && -d ${archives[0]} ]]
 archive=${archives[0]}
-cp "$archive"/{dump.sql.gz.age,SHA256SUMS} "$report/"
 bash "$root/bin/restore-test.sh" "$archive" | tee "$report/restore.txt"
 q='SELECT id,label FROM shop.demo_orders ORDER BY id'
-if [[ ${NIGHT_FULL:-0} == 1 ]]; then
-    original=$(mysql --defaults-file=source.cnf -BN -e "$q" | sha256sum)
-    imported=$(mysql --defaults-file="$RESTORE_CONF" -BN -e "$q" | sha256sum)
-    count=$(mysql --defaults-file="$RESTORE_CONF" -BN -e 'SELECT COUNT(*) FROM shop.demo_orders')
-    [[ $count == 10000 && $original == "$imported" ]]
-    echo "PASS | restored=$count matching_rows_sha256=${original%% *}"
-else
-    echo "$q;"
-    mysql --defaults-file="$RESTORE_CONF" -B -e "$q"
-fi
+original=$(mysql --defaults-file=source.cnf -BN -e "$q" | sha256sum)
+imported=$(mysql --defaults-file="$RESTORE_CONF" -BN -e "$q" | sha256sum)
+count=$(mysql --defaults-file="$RESTORE_CONF" -BN -e 'SELECT COUNT(*) FROM shop.demo_orders')
+[[ $count == 10000 && $original == "$imported" ]]
+echo "PASS | restored=$count matching_rows_sha256=${original%% *}"
 echo 'SNMP native leaves 2..8:'
 SNMPCONFPATH="$POLL_CONF" snmpget -v2c -On -r 0 -t 3 "udp:127.0.0.1:$POLL_PORT" .1.3.6.1.4.1.32473.4.{2..8}.0 | tee "$report/leaves.txt"
 grep -q 'STRING: "SUCCESS"' "$report/leaves.txt"
