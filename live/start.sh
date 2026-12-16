@@ -106,7 +106,10 @@ backup() {
         digest=$(fingerprint)
         hash=$(cut -d' ' -f1 "/vault/$id/SHA256SUMS")
         put /state/latest "$id $uuid $count $digest"
-        put /control/latest "$id $uuid $count $digest $hash $(cut -d' ' -f6 /state/status | cut -d= -f2)"
+        # Publish one atomic receipt independently of the SNMP poller.
+        local duration bytes finished
+        read -r _ _ duration _ bytes finished _ < /state/status
+        put /control/latest "$id $uuid $count $digest $hash ${finished#*=} ${duration#*=} ${bytes#*=}"
         request_verify
     fi
     next=$(( $(now) + (paused ? 5 : INTERVAL) ))
@@ -117,7 +120,7 @@ pulse() {
     put /control/pulse "$(now) $db $paused $next $INTERVAL $uuid"
 }
 while :; do
-    pulse
+    if (( next > 0 )); then pulse; fi
     if [[ -s /control/action ]]; then
         read -r action ticket expires </control/action
         if [[ $expires =~ ^[0-9]+$ ]] && (( expires >= $(now) )); then

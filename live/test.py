@@ -60,8 +60,13 @@ try:
          lambda t:t['paused'] and t['snmp']=='up' and t['alert']=='late' and t['metric']['ok']==1)
     resume()
     call('silence')
-    wait('SNMP_UNREACHABLE distinct from deadline',
+    disconnected=wait('SNMP_UNREACHABLE distinct from deadline',
          lambda t:t['alert']=='unreachable' and t['db'] and not t['busy'])
+    call('backup')
+    wait('Archive and restore recorded independently during SNMP outage',
+         lambda t: t['alert']=='unreachable' and not t['busy'] and not t['metric']
+         and t['latest']!=disconnected['latest'] and t['archives'][0]['id']==t['latest']['id']
+         and t['archives'][0].get('check',{}).get('ok') and t['archives'][0]['bytes']>0)
 finally:
     resume()
 print('PASS  NIGHT SHIFT  /  ALL SCENARIOS')

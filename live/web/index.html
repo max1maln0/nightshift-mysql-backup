@@ -1,38 +1,142 @@
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ночная смена · Мониторинг MySQL</title><link rel="icon" href="/mark.svg">
-<link rel="stylesheet" href="/style.css"><script defer src="/ui.js"></script>
-</head><body>
-<header><div class="wrap bar">
-<a class="brand" href="#overview"><img src="mark.svg" alt="">Ночная смена</a>
-<nav><a href="#overview" data-ico="grid">Обзор</a><a href="#archives" data-ico="box">Архивы</a><a href="#events" data-ico="list">Журнал</a></nav>
-<div class="right"><button class="square" data-ico="expand" id="expand" title="На весь экран" aria-label="На весь экран"></button>
-<button class="demo" data-ico="play" data-modal="demo">Сценарии демо</button></div>
-</div></header>
-<main class="wrap">
-<section id="overview">
-<div class="hero" id="hero">
-<div class="eyebrow"><i></i><span id="summary">ПОДКЛЮЧЕНИЕ</span></div>
-<h1 id="headline">Запуск стенда</h1>
-<p id="lead">Подключаем MySQL и проверяем связь по SNMP…</p>
-<div class="buttons" id="actions"></div>
-</div>
-<div class="metrics" id="metrics"></div>
-<div class="lower">
-<article><div class="top"><h2>Последние события</h2><a href="#events" data-end="arrow">Весь журнал</a></div>
-<div id="recent" class="rows"></div></article>
-<article><div class="top"><h2>Состояние сервисов</h2><button class="link" data-modal="signal" data-end="arrow">SNMP</button></div>
-<div id="services" class="rows"></div></article>
-</div>
-</section>
-<section id="archives" hidden><div class="pageTitle"><h1>Архивы</h1><button class="lime" data-act="backup" data-ico="plus">Создать копию</button></div>
-<p class="intro">Зашифрованные копии базы shop. Откройте запись, чтобы сравнить данные до и после восстановления.</p><article class="table" id="archiveList"></article></section>
-<section id="events" hidden><div class="pageTitle"><h1>Журнал событий</h1><button data-ico="download" id="download">Скачать отчёт</button></div>
-<div class="filters"><button data-filter="all">Все</button><button data-filter="backup">Бэкапы</button><button data-filter="restore">Восстановление</button><button data-filter="snmp">SNMP</button><button data-filter="errors">Инциденты</button></div>
-<article id="eventList" class="rows all"></article></section>
-<footer><span id="env">Альт · MySQL · Net-SNMP</span><span id="refresh"></span></footer>
-</main>
-<dialog id="dialog"><button class="square close" data-ico="x" aria-label="Закрыть"></button><div id="body"></div></dialog>
-<div id="toast" role="status"></div>
-</body></html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ночная смена · Мониторинг MySQL</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/ui.js"></script>
+  </head>
+  <body>
+    <aside>
+      <a class="brand" href="#overview"
+        ><img src="mark.svg" alt="" />Ночная смена</a
+      >
+      <nav aria-label="Навигация">
+        <a href="#overview" data-ico="grid">Обзор</a>
+        <a href="#archives" data-ico="box"
+          >Архивы <span id="archiveCount"></span
+        ></a>
+        <a href="#events" data-ico="list">Журнал</a>
+        <button data-modal="signal" data-ico="radio">SNMP</button>
+      </nav>
+      <div class="sideInfo">
+        <div class="kicker">Сервисы стенда</div>
+        <div id="services"></div>
+        <button data-modal="cli" data-ico="terminal" class="terminal">
+          Проверка в CLI
+        </button>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <div class="crumb" data-ico="database">
+          MySQL <span>/</span> <b>shop</b>
+        </div>
+        <div class="tools">
+          <span id="live"></span
+          ><button
+            class="square"
+            id="expand"
+            data-ico="expand"
+            title="На весь экран"
+            aria-label="На весь экран"
+          ></button>
+          <button class="demo" data-ico="play" data-modal="demo">
+            Сценарии демо
+          </button>
+        </div>
+      </header>
+      <div class="wrap">
+        <section id="overview">
+          <div id="hero" class="hero">
+            <div>
+              <div class="status">
+                <span id="statusIcon"></span>
+                <h1 id="headline" aria-live="polite">Запуск стенда</h1>
+              </div>
+              <p id="lead">Подключаем MySQL и проверяем связь по SNMP…</p>
+            </div>
+            <div id="actions" class="buttons"></div>
+          </div>
+
+          <div class="layout">
+            <article class="chartPanel">
+              <div class="top">
+                <h2>История копирования <span id="runs"></span></h2>
+                <a href="#archives" data-end="arrow">Архивы</a>
+              </div>
+              <div class="plotTabs" id="plotTabs"></div>
+              <div id="plot"></div>
+            </article>
+            <article class="verifyPanel">
+              <div class="top">
+                <h2>Восстановление</h2>
+                <button
+                  class="square"
+                  data-modal="proof"
+                  aria-label="Открыть сверку"
+                  data-ico="diagonal"
+                ></button>
+              </div>
+              <div id="metrics"></div>
+            </article>
+            <article class="feed">
+              <div class="top">
+                <h2>Последние события</h2>
+                <a href="#events" data-end="arrow">Журнал</a>
+              </div>
+              <div id="recent" class="rows"></div>
+            </article>
+            <article class="telemetry">
+              <div class="top">
+                <h2>Опрос SNMP</h2>
+                <button data-modal="signal" class="link" data-end="arrow">
+                  Ответ
+                </button>
+              </div>
+              <div id="snmp"></div>
+            </article>
+          </div>
+        </section>
+        <section id="archives" hidden>
+          <div class="pageTitle">
+            <h1>Архивы</h1>
+            <button class="lime" data-act="backup" data-ico="plus">
+              Создать копию
+            </button>
+          </div>
+          <p class="intro">
+            Зашифрованные копии базы shop. Откройте запись, чтобы сравнить
+            данные до и после восстановления.
+          </p>
+          <article class="table" id="archiveList"></article>
+        </section>
+        <section id="events" hidden>
+          <div class="pageTitle">
+            <h1>Журнал событий</h1>
+            <button data-ico="download" id="download">Скачать отчёт</button>
+          </div>
+          <div class="filters">
+            <button data-filter="all">Все</button
+            ><button data-filter="backup">Бэкапы</button
+            ><button data-filter="restore">Восстановление</button
+            ><button data-filter="snmp">SNMP</button
+            ><button data-filter="errors">Инциденты</button>
+          </div>
+          <article id="eventList" class="rows all"></article>
+        </section>
+        <footer>
+          <span id="env">Альт · MySQL · Net-SNMP</span
+          ><span id="refresh"></span>
+        </footer>
+      </div>
+    </main>
+    <dialog id="dialog" aria-labelledby="modalHeading">
+      <button class="square close" data-ico="x" aria-label="Закрыть"></button>
+      <div id="body"></div>
+    </dialog>
+    <div id="toast" role="status"></div>
+  </body>
+</html>

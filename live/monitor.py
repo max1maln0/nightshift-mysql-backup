@@ -61,8 +61,8 @@ def receive():
 def workers():
     now = int(time.time())
     pulse = read('/control/pulse').split()
-    alive = len(pulse) == 6 and now - int(pulse[0]) < 15
-    ready = now - int(read('/reports/heartbeat') or '0') < 15
+    alive = len(pulse) == 6 and max(started, now - 14) <= int(pulse[0]) <= now
+    ready = max(started, now - 14) <= int(read('/reports/heartbeat') or '0') <= now
     result = read('/reports/result').split()
     last = read('/control/latest').split()
     pending = read('/control/action').split()
@@ -72,8 +72,10 @@ def workers():
         checked = dict(id=result[0], ok=result[1] == 'OK', count=int(result[2]), digest=result[3],
                        uuid=result[4], ts=int(result[5]), token=result[6])
     archive = None
-    if len(last) == 6:
+    if len(last) in (6, 8):
         archive = dict(id=last[0], uuid=last[1], count=int(last[2]), digest=last[3], sha=last[4], stamp=int(last[5]))
+        if len(last) == 8:
+            archive.update(duration_ms=int(last[6]), bytes=int(last[7]))
     return dict(now=now, started=started, source=alive, db=alive and pulse[1]=='1',
                 paused=alive and pulse[2]=='1', next=int(pulse[3]) if alive else 0,
                 interval=int(pulse[4]) if alive else 300, restore=ready, result=checked,
@@ -124,12 +126,19 @@ def poll():
                 if not metric['ok'] and previous != metric:
                     event('backup','Сбой копирования',f"{metric['reason']} · код {metric['code']}",'bad')
                     previous = metric
-                elif metric['ok'] and last and last["stamp"] == metric["finished"] and not any(a['id'] == last['id'] for a in data['archives']):
-                    entry = dict(**last, **metric)
-                    data['archives'].insert(0,entry)
-                    del data['archives'][200:]
-                    event('backup','Создана зашифрованная копия',f"shop · {metric['duration_ms']} мс · age")
+                elif metric['ok']:
                     previous = metric
+            # Keep archive metadata separate from SNMP health, even during a polling outage.
+            if last and not any(a['id'] == last['id'] for a in data['archives']):
+                entry = None
+                if 'bytes' in last:
+                    entry = dict(last, finished=last['stamp'])
+                elif metric and metric['ok'] and metric['finished'] == last['stamp']:
+                    entry = dict(**last, **metric)  # pre-upgrade metadata
+                if entry:
+                    data['archives'].insert(0, entry)
+                    del data['archives'][200:]
+                    event('backup','Создана зашифрованная копия',f"shop · {entry['duration_ms']} мс · age")
             r = w['result']
             if r and r['token'] != previous_result:
                 a = next((a for a in data['archives'] if a['id']==r['id']), None)
@@ -162,6 +171,8 @@ class HTTP(BaseHTTPRequestHandler):
         name='index.html' if self.path=='/' else self.path[1:]
         mime={'index.html':'text/html; charset=utf-8','ui.js':'text/javascript','style.css':'text/css',
               'night.jpeg':'image/jpeg','alert.jpeg':'image/jpeg','console.jpeg':'image/jpeg','mark.svg':'image/svg+xml'}
+        for subset in ('latin', 'cyrillic'):
+            mime[f'manrope-{subset}-wght-normal.woff2'] = 'font/woff2'
         if name in mime:
             return self.send(200,(web/name).read_bytes(),mime[name])
         self.send_error(404)
