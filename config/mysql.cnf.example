@@ -1,0 +1,10 @@
+# Только пример. Рабочий mysql.cnf должен принадлежать nightshift, режим 0600.
+# Для внешней сети требуются сертификат с SAN и VERIFY_IDENTITY.
+[client]
+protocol=TCP
+host=127.0.0.1
+port=3306
+ssl-mode=VERIFY_CA
+ssl-ca=/etc/nightshift/ca.pem
+user=night_read
+password=REPLACE_WITH_RANDOM_SECRET
