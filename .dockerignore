@@ -1,0 +1,12 @@
+*
+!tests/
+!tests/*
+!config/
+!config/*
+!bin/
+!bin/*
+**/*.cnf
+**/*.key
+**/snmp.conf
+**/snmpd.conf
+**/snmptrapd.conf

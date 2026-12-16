@@ -1,0 +1,11 @@
+name: nightshift-case4
+services:
+  demo:
+    build: .
+    platform: linux/amd64
+    network_mode: none
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Никаких внешних портов, паролей, маунтов или docker.sock.
+    # Файлы можно забрать из остановленного контейнера: см. README.

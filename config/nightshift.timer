@@ -1,0 +1,12 @@
+[Unit]
+Description=Night Shift - daily backup at 03:00 local time
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+# После простоя пропущенный запуск выполняется при активации таймера.
+Persistent=true
+AccuracySec=1min
+Unit=nightshift.service
+
+[Install]
+WantedBy=timers.target

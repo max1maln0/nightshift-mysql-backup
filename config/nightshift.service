@@ -1,0 +1,26 @@
+[Unit]
+Description=Night Shift - encrypted MySQL snapshot
+# Намеренно без Requires=mysql.service: при отказе базы нужен реальный запуск и trap.
+After=network.target
+
+[Service]
+Type=oneshot
+User=nightshift
+# Группа для чтения status. Файл 0640, каталог статуса 0750.
+Group=nightmetrics
+UMask=0077
+Environment=CONF=/etc/nightshift
+Environment=STATE=/var/lib/nightshift
+Environment=VAULT=/var/backups/nightshift
+Environment=TRAP_PORT=11162
+ExecStart=/bin/bash /opt/nightshift/bin/backup.sh
+TimeoutStartSec=15min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# Предварительно создать каталоги, не давать группе доступа к VAULT.
+ReadWritePaths=/var/lib/nightshift /var/backups/nightshift
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+PrivateDevices=yes
