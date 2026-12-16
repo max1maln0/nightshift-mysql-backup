@@ -1,0 +1,13 @@
+/.cache/
+/results/
+*.cnf
+snmp.conf
+snmpd.conf
+snmptrapd.conf
+*.key
+identity
+*.init
+.env
+
+/results-docker/
+/*.bundle
