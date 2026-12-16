@@ -10,7 +10,8 @@ RUN age --version && mysql --version && snmpget -V && python3 -c "import http.se
 RUN useradd -u 10001 -m night && for d in control reports state history exchange identity vault; do mkdir /$d; touch /$d/.volume; chown -R 10001:10001 /$d; chmod 700 /$d; done
 WORKDIR /app
 COPY bin/ bin/
-COPY config/databases.list config/
+COPY config/databases.list config/snmpd.conf.in config/snmptrapd.conf.in config/
+COPY tests/demo.sh tests/
 COPY live/ live/
 USER 10001:10001
 ENTRYPOINT ["/bin/bash","/app/live/start.sh"]

@@ -1,0 +1,7 @@
+Night Shift online. ALT 11 / MySQL 8.0.42-alt1
+Zabbix API 7.0.32
+PASS template import
+PASS Zabbix SNMP GET {"bytes": "51979", "code": "0", "duration_ms": "66", "finished": "1797445763", "last_success": "1797445763", "ok": "1", "reason": "SUCCESS"} trigger OK
+PASS Zabbix SNMP GET {"bytes": "0", "code": "20", "duration_ms": "13", "finished": "1797445788", "last_success": "1797445763", "ok": "0", "reason": "MYSQL_CONNECT"} trigger PROBLEM
+PASS Zabbix SNMP GET {"bytes": "51980", "code": "0", "duration_ms": "62", "finished": "1797445800", "last_success": "1797445800", "ok": "1", "reason": "SUCCESS"} trigger OK
+PASS Zabbix integration

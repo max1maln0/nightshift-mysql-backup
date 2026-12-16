@@ -1,0 +1,123 @@
+{
+  "zabbix_export": {
+    "version": "7.0",
+    "template_groups": [
+      {
+        "uuid": "d61af1aa00704c5ba5ee233edec90000",
+        "name": "Templates/Night Shift"
+      }
+    ],
+    "templates": [
+      {
+        "uuid": "d61af1aa00704c5ba5ee233edec90001",
+        "template": "Night Shift MySQL SNMP",
+        "name": "Night Shift MySQL SNMP",
+        "groups": [
+          {
+            "name": "Templates/Night Shift"
+          }
+        ],
+        "items": [
+          {
+            "uuid": "d61af1aa00704c5ba5ee233edec90002",
+            "name": "Backup: Success",
+            "type": "SNMP_AGENT",
+            "snmp_oid": ".1.3.6.1.4.1.32473.4.2.0",
+            "key": "nightshift.ok",
+            "delay": "5s",
+            "history": "7d",
+            "triggers": [
+              {
+                "uuid": "d61af1aa00704c5ba5ee233edec9000f",
+                "expression": "last(/Night Shift MySQL SNMP/nightshift.ok)=0",
+                "name": "Night Shift: backup failed",
+                "priority": "HIGH"
+              },
+              {
+                "uuid": "d61af1aa00704c5ba5ee233edec90010",
+                "expression": "nodata(/Night Shift MySQL SNMP/nightshift.ok,1m)=1",
+                "name": "Night Shift: missing SNMP data",
+                "priority": "WARNING"
+              }
+            ]
+          },
+          {
+            "uuid": "d61af1aa00704c5ba5ee233edec90003",
+            "name": "Backup: Exit code",
+            "type": "SNMP_AGENT",
+            "snmp_oid": ".1.3.6.1.4.1.32473.4.3.0",
+            "key": "nightshift.code",
+            "delay": "5s",
+            "history": "7d"
+          },
+          {
+            "uuid": "d61af1aa00704c5ba5ee233edec90004",
+            "name": "Backup: Duration",
+            "type": "SNMP_AGENT",
+            "snmp_oid": ".1.3.6.1.4.1.32473.4.4.0",
+            "key": "nightshift.duration_ms",
+            "delay": "5s",
+            "history": "7d",
+            "units": "ms"
+          },
+          {
+            "uuid": "d61af1aa00704c5ba5ee233edec90005",
+            "name": "Backup: Last success",
+            "type": "SNMP_AGENT",
+            "snmp_oid": ".1.3.6.1.4.1.32473.4.5.0",
+            "key": "nightshift.last_success",
+            "delay": "5s",
+            "history": "7d",
+            "units": "unixtime",
+            "triggers": [
+              {
+                "uuid": "d61af1aa00704c5ba5ee233edec90011",
+                "expression": "now()-last(/Night Shift MySQL SNMP/nightshift.last_success)>{$NIGHTSHIFT.MAX.AGE}",
+                "name": "Night Shift: stale backup",
+                "priority": "WARNING"
+              }
+            ]
+          },
+          {
+            "uuid": "d61af1aa00704c5ba5ee233edec90006",
+            "name": "Backup: Encrypted size",
+            "type": "SNMP_AGENT",
+            "snmp_oid": ".1.3.6.1.4.1.32473.4.6.0",
+            "key": "nightshift.bytes",
+            "delay": "5s",
+            "history": "7d",
+            "units": "B"
+          },
+          {
+            "uuid": "d61af1aa00704c5ba5ee233edec90007",
+            "name": "Backup: Finished",
+            "type": "SNMP_AGENT",
+            "snmp_oid": ".1.3.6.1.4.1.32473.4.7.0",
+            "key": "nightshift.finished",
+            "delay": "5s",
+            "history": "7d",
+            "units": "unixtime"
+          },
+          {
+            "uuid": "d61af1aa00704c5ba5ee233edec90008",
+            "name": "Backup: Reason",
+            "type": "SNMP_AGENT",
+            "snmp_oid": ".1.3.6.1.4.1.32473.4.8.0",
+            "key": "nightshift.reason",
+            "delay": "5s",
+            "history": "7d",
+            "value_type": "CHAR",
+            "trends": "0"
+          }
+        ],
+        "macros": [
+          {
+            "macro": "{$NIGHTSHIFT.MAX.AGE}",
+            "value": "330",
+            "description": "Maximum age in seconds for the five-minute demo schedule."
+          }
+        ]
+      }
+    ]
+  }
+}

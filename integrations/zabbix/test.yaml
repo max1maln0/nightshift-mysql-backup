@@ -1,0 +1,48 @@
+# Only for the disposable integration test. No Zabbix ports are published.
+x-db: &db
+  POSTGRES_DB: zabbix
+  POSTGRES_USER: zabbix
+  POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:?Generate an ephemeral TEST_DB_PASSWORD}
+  DB_SERVER_HOST: zdb
+services:
+  monitor:
+    networks: [ztest]
+  zdb:
+    image: postgres:17-alpine
+    environment: *db
+    networks: [ztest]
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U zabbix"]
+      interval: 3s
+      retries: 20
+  zserver:
+    image: zabbix/zabbix-server-pgsql:alpine-7.0-latest
+    environment:
+      <<: *db
+      ZBX_CACHEUPDATEFREQUENCY: "5"
+    networks: [ztest, lab]
+    depends_on:
+      zdb:
+        condition: service_healthy
+  zweb:
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.0-latest
+    environment:
+      <<: *db
+      ZBX_SERVER_HOST: zserver
+    networks: [ztest]
+    depends_on: [zserver]
+  zcheck:
+    image: nightshift-alt:1.0
+    pull_policy: never
+    platform: linux/amd64
+    network_mode: service:monitor
+    volumes:
+      - control:/control:ro
+      - ./integrations/zabbix:/test:ro
+    entrypoint: ["python3","-u","/test/verify.py"]
+    profiles: [check]
+networks:
+  ztest:
+    internal: true

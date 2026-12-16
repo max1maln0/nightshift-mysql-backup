@@ -3,6 +3,11 @@ set -euo pipefail
 umask 077
 export TZ=UTC LC_ALL=C MIBS=''
 role=$1
+# Standalone Bash proof uses no HTTP service, shared volumes or external network.
+if [[ $role == proof ]]; then
+    export REPORT_DIR=/tmp/proof NIGHT_FULL=1
+    exec bash /app/tests/demo.sh
+fi
 lab=$(mktemp -d /tmp/shift.XXXXXXXX)
 cd "$lab"
 export HOME=$lab CONF=$lab/conf STATE=/state VAULT=/vault
@@ -26,9 +31,10 @@ if [[ $role == monitor ]]; then
     # Общие случайные значения живут только внутри тома демостенда.
     [[ -s /control/poll ]] || put /control/poll "$(secret)"
     [[ -s /control/trap ]] || put /control/trap "$(secret)"
-    put "$lab/conf/snmp.conf" "defCommunity $(</control/poll)"
+    mkdir -p /tmp/night-poll
+    put "/tmp/night-poll/snmp.conf" "defCommunity $(</control/poll)"
     put "$lab/receiver.conf" "authCommunity log $(</control/trap) default .1.3.6.1.4.1.32473.4.0.1"
-    export POLL_CONF=$lab/conf POLL_HOST=source
+    export POLL_CONF=/tmp/night-poll POLL_HOST=source
     exec python3 -u /app/live/monitor.py
 fi
 init_db
