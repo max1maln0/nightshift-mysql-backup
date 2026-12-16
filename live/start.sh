@@ -103,7 +103,7 @@ backup() {
         put /control/latest "$id $uuid $count $digest $hash $(cut -d' ' -f6 /state/status | cut -d= -f2)"
         request_verify
     fi
-    next=$(( $(now) + INTERVAL ))
+    next=$(( $(now) + (paused ? 5 : INTERVAL) ))
 }
 pulse() {
     local db=0
@@ -136,8 +136,14 @@ while :; do
         pulse
         put /control/ack "$ticket"
         rm -f /control/action
-    elif (( paused == 0 && $(now) >= next )); then
-        backup
+    elif (( $(now) >= next )); then
+        if (( paused )); then
+            # В демо плановый запуск через 5 секунд намеренно пропускается.
+            put /control/skipped "$(now)"
+            next=$(( $(now) + INTERVAL ))
+        else
+            backup
+        fi
     fi
     sleep .6
 done

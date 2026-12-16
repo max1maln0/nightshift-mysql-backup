@@ -83,6 +83,7 @@ def poll():
     previous = None
     previous_alert = None
     previous_result = None
+    skipped = read("/control/skipped")
     while True:
         w = workers()
         limit = 8 if w['paused'] else w['interval'] + 30
@@ -105,19 +106,25 @@ def poll():
                          sampled=int(time.time()), alert=alert)
             w = workers()
             last = w['latest']
-            if w['source'] and alert != previous_alert and (metric or previous is not None or w['now'] - started > 30):
+            current_skip = read('/control/skipped')
+            if current_skip != skipped:
+                skipped = current_skip
+                event('demo','Плановый запуск пропущен','Расписание приостановлено','warn')
+            if alert != previous_alert and (metric or previous is not None or w['now'] - started > 30):
                 if alert == 'late':
                     event('snmp','Превышен срок копирования',f'Порог {limit} с · DEADLINE_MISSED','warn')
                 if alert == 'unreachable':
                     event('snmp','SNMP не отвечает','SNMP_UNREACHABLE','bad')
+                if previous_alert is None and metric:
+                    event('snmp','Опрос SNMP запущен','Получены статус и время копирования')
                 if previous_alert == 'unreachable' and metric:
                     event('snmp','Связь по SNMP восстановлена','GET · UDP 11161')
                 previous_alert = alert
-            if metric and (metric != previous or (last and last['id'] != (data['archives'] or [{}])[0].get('id') and metric['ok'])):
-                if not metric['ok']:
+            if metric:
+                if not metric['ok'] and previous != metric:
                     event('backup','Сбой копирования',f"{metric['reason']} · код {metric['code']}",'bad')
                     previous = metric
-                elif last and last["stamp"] == metric["finished"] and not any(a['id'] == last['id'] for a in data['archives']):
+                elif metric['ok'] and last and last["stamp"] == metric["finished"] and not any(a['id'] == last['id'] for a in data['archives']):
                     entry = dict(**last, **metric)
                     data['archives'].insert(0,entry)
                     del data['archives'][200:]
@@ -181,6 +188,7 @@ class HTTP(BaseHTTPRequestHandler):
         self.send(202,b'{}')
 
 if __name__ == '__main__':
+    event('demo','Монитор запущен',f"Альт {state['os']} · Net-SNMP {netversion}",'info')
     for job in (receive,poll):
         threading.Thread(target=job,daemon=True).start()
     ThreadingHTTPServer(('0.0.0.0',8787),HTTP).serve_forever()

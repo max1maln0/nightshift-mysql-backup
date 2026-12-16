@@ -11,3 +11,7 @@ identity
 
 /results-docker/
 /*.bundle
+
+/nightshift-image.tar.gz
+__pycache__/
+*.pyc
